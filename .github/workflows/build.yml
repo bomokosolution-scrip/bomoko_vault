@@ -1,0 +1,45 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # Génère le dossier android/ (non versionné) à partir du template Flutter
+      - name: Generate Android platform files
+        run: |
+          flutter create --platforms=android --org com.bomokosolution --project-name bomoko_vault .
+          rm -rf test
+
+      - name: Configure Android (label, minSdk, queries)
+        run: |
+          sed -i 's/android:label="[^"]*"/android:label="Bomoko Vault"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = maxOf(23, flutter.minSdkVersion)/' android/app/build.gradle.kts 2>/dev/null || true
+          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion Math.max(23, flutter.minSdkVersion)/' android/app/build.gradle 2>/dev/null || true
+
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+      - run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BomokoVault-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
