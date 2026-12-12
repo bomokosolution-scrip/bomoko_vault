@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'firebase_options.dart';
 import 'state.dart';
 import 'ui/backdrop.dart';
 import 'ui/gate.dart';
@@ -10,11 +11,14 @@ import 'ui/splash.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  // Sur Android, Firebase se configure à partir de google-services.json
-  // (traité par le plugin Gradle) : aucune clé à coder en dur ici.
+  // Options passées explicitement : pas besoin du plugin Gradle "google-services".
   try {
-    await Firebase.initializeApp();
-  } catch (_) {}
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  } catch (e) {
+    // L'application reste utilisable hors-ligne (coffre, générateur) même si
+    // Firebase est injoignable ; seules les fonctions en ligne seront indisponibles.
+    debugPrint('Firebase init failed: $e');
+  }
   runApp(const BomokoApp());
 }
 

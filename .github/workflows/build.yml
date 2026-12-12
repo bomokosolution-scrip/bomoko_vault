@@ -41,21 +41,14 @@ jobs:
           sed -i 's/namespace = "[^"]*"/namespace = "com.bomoko.patch"/' android/app/build.gradle.kts 2>/dev/null || true
           sed -i 's/applicationId "[^"]*"/applicationId "com.bomoko.patch"/' android/app/build.gradle 2>/dev/null || true
           sed -i 's/namespace "[^"]*"/namespace "com.bomoko.patch"/' android/app/build.gradle 2>/dev/null || true
-          cp google-services.json android/app/google-services.json
-
-      - name: Wire the Google Services Gradle plugin (Firebase)
-        run: |
-          # Nouveau format Flutter (Kotlin DSL + plugin management déclaratif)
-          sed -i '/id("com.android.application") version/a\        id("com.google.gms.google-services") version "4.4.2" apply false' android/settings.gradle.kts 2>/dev/null || true
-          sed -i '/id("dev.flutter.flutter-gradle-plugin")/a\    id("com.google.gms.google-services")' android/app/build.gradle.kts 2>/dev/null || true
-          # Ancien format Groovy
-          sed -i "/dependencies {/a\\        classpath 'com.google.gms:google-services:4.4.2'" android/build.gradle 2>/dev/null || true
-          sed -i "1i apply plugin: 'com.google.gms.google-services'" android/app/build.gradle 2>/dev/null || true
+          # Firebase est initialisé avec des options explicites (lib/firebase_options.dart) :
+          # pas besoin du plugin Gradle "google-services", ni du fichier google-services.json
+          # côté natif. Ça évite de dépendre d'un câblage Gradle fragile à chaque build.
 
       - name: Pack project sources (used by the in-app GitHub uploader)
         run: |
           rm -f assets/project_src.zip
-          zip -qr assets/project_src.zip lib pubspec.yaml README.md .gitignore .github android_res assets google-services.json firestore.rules
+          zip -qr assets/project_src.zip lib pubspec.yaml README.md .gitignore .github android_res assets firestore.rules
 
       - run: flutter pub get
       - run: flutter build apk --release
