@@ -1,14 +1,20 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'state.dart';
 import 'ui/backdrop.dart';
-import 'ui/shell.dart';
+import 'ui/gate.dart';
 import 'ui/splash.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  // Sur Android, Firebase se configure à partir de google-services.json
+  // (traité par le plugin Gradle) : aucune clé à coder en dur ici.
+  try {
+    await Firebase.initializeApp();
+  } catch (_) {}
   runApp(const BomokoApp());
 }
 
@@ -69,7 +75,11 @@ class _AppViewState extends State<_AppView> {
   bool _started = false;
 
   Future<void> _boot(AppState s) async {
-    await Future.wait([s.load(), Future.delayed(const Duration(milliseconds: 2400))]);
+    await Future.wait([
+      s.load().then((_) => s.initOnline()),
+      Future.delayed(const Duration(milliseconds: 2400)),
+    ]);
+    s.refresh();
     if (mounted) setState(() => _ready = true);
   }
 
@@ -90,7 +100,7 @@ class _AppViewState extends State<_AppView> {
       home: AnimatedSwitcher(
         duration: const Duration(milliseconds: 700),
         child: _ready
-            ? const Shell(key: ValueKey('shell'))
+            ? const Gate(key: ValueKey('gate'))
             : const Splash(key: ValueKey('splash')),
       ),
     );

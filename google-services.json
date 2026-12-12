@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "590246571114",
+    "project_id": "bomoko-vault",
+    "storage_bucket": "bomoko-vault.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:590246571114:android:2278a78e2b36e326c26e13",
+        "android_client_info": {
+          "package_name": "com.bomoko.patch"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCIOB13IDTrWJZVqui2nMoZkQlB0icgdmI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

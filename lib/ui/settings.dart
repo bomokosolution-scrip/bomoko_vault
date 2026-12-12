@@ -82,6 +82,13 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+        if (s.online && s.licensed) ...[
+          FadeSlide(
+            index: 1,
+            child: _Profile(s),
+          ),
+          const SizedBox(height: 16),
+        ],
         FadeSlide(
           index: 2,
           child: GlassCard(
@@ -102,6 +109,56 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+
+class _Profile extends StatelessWidget {
+  final AppState s;
+  const _Profile(this.s);
+
+  Widget _row(IconData i, String k, String v, {Color? c}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(children: [
+          Icon(i, size: 22, color: const Color(0xFF42A5F5)),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(k, style: const TextStyle(fontSize: 12)),
+              Text(v, style: TextStyle(fontWeight: FontWeight.w700, color: c)),
+            ]),
+          ),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final l = s.l;
+    final lic = s.myLicense;
+    return GlassCard(
+      child: Column(children: [
+        const AppLogo(size: 60),
+        const SizedBox(height: 8),
+        const Text('Bomoko Vault', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        const Divider(height: 24),
+        _row(Icons.person_rounded, l.tr('Nom', 'Name'),
+            (lic == null || lic.name.isEmpty) ? '—' : lic.name),
+        _row(Icons.info_outline_rounded, 'Secure ID', s.deviceId),
+        _row(Icons.workspace_premium_rounded, 'VIP',
+            lic == null ? '—' : (lic.exp.isEmpty ? 'Lifetime' : lic.exp),
+            c: const Color(0xFFFFB300)),
+        _row(Icons.verified_rounded, l.tr('Statut', 'Status'), l.tr('Actif', 'Active'),
+            c: const Color(0xFF66BB6A)),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+          onPressed: s.refresh,
+          icon: const Icon(Icons.refresh_rounded),
+          label: const Text('Refresh'),
+        ),
+        TextButton(onPressed: s.logout, child: Text(l.t('logout'))),
+      ]),
     );
   }
 }

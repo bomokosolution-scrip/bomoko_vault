@@ -18,7 +18,7 @@ Le dossier `android/` est généré automatiquement par le workflow (`flutter cr
 ## Build local
 ```bash
 flutter create --platforms=android --org com.bomokosolution --project-name bomoko_vault .
-flutter pub get && dart run flutter_launcher_icons
+cp -r android_res/. android/app/src/main/res/ && flutter pub get
 flutter run
 ```
 (Android : `minSdk` ≥ 23 requis par `flutter_secure_storage`.)

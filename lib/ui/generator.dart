@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../state.dart';
@@ -34,10 +36,8 @@ class _GeneratorPageState extends State<GeneratorPage>
     pwd = _gen();
   }
 
-  String _gen() => PasswordTools.generate(len.round(),
-      up: up, low: low, dig: dig, sym: sym);
-
-  void _regen() => setState(() => pwd = _gen());
+  String _gen() =>
+      PasswordTools.generate(len.round(), up: up, low: low, dig: dig, sym: sym);
 
   Color? _charColor(String ch, bool dark) {
     if (RegExp(r'[0-9]').hasMatch(ch)) {
@@ -49,23 +49,35 @@ class _GeneratorPageState extends State<GeneratorPage>
 
   Widget _opt(String key, bool value, ValueChanged<bool> on) {
     final s = AppScope.of(context);
-    return CheckboxListTile(
-      value: value,
-      dense: true,
-      contentPadding: EdgeInsets.zero,
-      controlAffinity: ListTileControlAffinity.leading,
-      title: Text(s.l.t(key)),
-      onChanged: (v) {
-        final count = [up, low, dig, sym].where((e) => e).length;
-        if (v == false && count == 1) {
-          snack(context, s.l.t('min_one'));
-          return;
-        }
-        setState(() {
-          on(v ?? false);
-          pwd = _gen();
-        });
-      },
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () {
+          final count = [up, low, dig, sym].where((e) => e).length;
+          if (value && count == 1) {
+            snack(context, s.l.t('min_one'));
+            return;
+          }
+          setState(() {
+            on(!value);
+            pwd = _gen();
+          });
+        },
+        child: Row(children: [
+          Checkbox(
+              value: value,
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              onChanged: null),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(s.l.t(key), style: const TextStyle(fontSize: 13)),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 
@@ -77,58 +89,70 @@ class _GeneratorPageState extends State<GeneratorPage>
     final dark = Theme.of(context).brightness == Brightness.dark;
     final lvl = PasswordTools.strength(pwd);
     final col = _levelColors[lvl];
+    final lines = pwd.length <= 22 ? 1 : (pwd.length <= 44 ? 2 : 3);
+    final perLine = max(1, (pwd.length / lines).ceil());
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
-      children: [
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Column(children: [
         FadeSlide(
-          index: 0,
           child: GlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Expanded(
-                    child: Text(l.t('strength'),
-                        style: Theme.of(context).textTheme.titleMedium),
-                  ),
-                  IconButton(
-                    tooltip: l.t('clear'),
-                    icon: const Icon(Icons.backspace_outlined),
-                    onPressed: () => setState(() => pwd = ''),
-                  ),
-                ]),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Text(l.t('strength'), style: const TextStyle(fontSize: 14)),
+                const SizedBox(width: 10),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 250),
                   child: Text(l.t('s$lvl'),
                       key: ValueKey(lvl),
                       style: TextStyle(
-                          color: col, fontSize: 22, fontWeight: FontWeight.w800)),
+                          color: col, fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
-                const SizedBox(height: 10),
-                TweenAnimationBuilder<double>(
-                  tween: Tween(end: pwd.isEmpty ? 0 : (lvl + 1) / 4),
-                  duration: const Duration(milliseconds: 450),
-                  curve: Curves.easeOutCubic,
-                  builder: (_, v, __) => ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: v,
-                      minHeight: 8,
-                      color: col,
-                      backgroundColor: Colors.white.withValues(alpha: .18),
-                    ),
+                const Spacer(),
+                SizedBox(
+                  width: 36,
+                  height: 36,
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    tooltip: l.t('clear'),
+                    icon: const Icon(Icons.backspace_outlined, size: 20),
+                    onPressed: () => setState(() => pwd = ''),
                   ),
                 ),
-                const SizedBox(height: 18),
-                InkWell(
+              ]),
+              const SizedBox(height: 4),
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: pwd.isEmpty ? 0 : (lvl + 1) / 4),
+                duration: const Duration(milliseconds: 450),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, __) => ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: v,
+                    minHeight: 6,
+                    color: col,
+                    backgroundColor: Colors.white.withValues(alpha: .18),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              LayoutBuilder(builder: (context, c) {
+                final fs = ((c.maxWidth - 24) / (perLine * 0.62)).clamp(9.0, 19.0);
+                return InkWell(
                   borderRadius: BorderRadius.circular(14),
-                  onTap: pwd.isEmpty ? null : () => s.copy(context, pwd),
+                  onTap: pwd.isEmpty
+                      ? null
+                      : () {
+                          s.addHistory(pwd);
+                          s.copy(context, pwd);
+                        },
                   child: Container(
                     width: double.infinity,
-                    constraints: const BoxConstraints(minHeight: 64),
-                    padding: const EdgeInsets.all(12),
+                    height: 76,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     alignment: Alignment.center,
+                    clipBehavior: Clip.hardEdge,
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: dark ? .25 : .07),
                       borderRadius: BorderRadius.circular(14),
@@ -136,11 +160,10 @@ class _GeneratorPageState extends State<GeneratorPage>
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 300),
                       transitionBuilder: (c, a) => FadeTransition(
-                        opacity: a,
-                        child: ScaleTransition(
-                            scale: Tween(begin: .9, end: 1.0).animate(a),
-                            child: c),
-                      ),
+                          opacity: a,
+                          child: ScaleTransition(
+                              scale: Tween(begin: .9, end: 1.0).animate(a),
+                              child: c)),
                       child: Text.rich(
                         TextSpan(children: [
                           for (final ch in pwd.split(''))
@@ -150,70 +173,81 @@ class _GeneratorPageState extends State<GeneratorPage>
                         ]),
                         key: ValueKey(pwd),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        maxLines: lines,
+                        style: TextStyle(
                             fontFamily: 'monospace',
-                            fontSize: 21,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.2),
+                            fontSize: fs,
+                            height: 1.25,
+                            fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                Slider(
+                );
+              }),
+              SliderTheme(
+                data: SliderTheme.of(context)
+                    .copyWith(trackHeight: 3, overlayShape: SliderComponentShape.noOverlay),
+                child: Slider(
                   value: len,
                   min: 4,
                   max: 64,
                   divisions: 60,
-                  label: len.round().toString(),
                   onChanged: (v) => setState(() {
                     len = v;
                     pwd = _gen();
                   }),
                 ),
-                Center(
-                  child: Text('${l.t('length')}: ${len.round()}',
-                      style: Theme.of(context).textTheme.titleMedium),
-                ),
-              ],
-            ),
+              ),
+              Center(
+                child: Text('${l.t('length')}: ${len.round()}',
+                    style: const TextStyle(fontSize: 14)),
+              ),
+              const SizedBox(height: 4),
+            ]),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         FadeSlide(
           index: 1,
           child: GlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l.t('options'),
-                    style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 4),
-                _opt('upper', up, (v) => up = v),
-                _opt('lower', low, (v) => low = v),
-                _opt('digits', dig, (v) => dig = v),
-                _opt('symbols', sym, (v) => sym = v),
-              ],
-            ),
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+            child: Column(children: [
+              Row(children: [
+                _opt('u_s', up, (v) => up = v),
+                _opt('l_s', low, (v) => low = v),
+              ]),
+              Row(children: [
+                _opt('d_s', dig, (v) => dig = v),
+                _opt('y_s', sym, (v) => sym = v),
+              ]),
+            ]),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         FadeSlide(
           index: 2,
           child: Row(children: [
-            _Btn(Icons.autorenew_rounded, l.t('generate'),
-                const Color(0xFF4CAF50), _regen),
-            const SizedBox(width: 10),
-            _Btn(Icons.copy_rounded, l.t('copy'), const Color(0xFF2196F3),
-                () => pwd.isEmpty ? null : s.copy(context, pwd)),
-            const SizedBox(width: 10),
-            _Btn(Icons.bookmark_add_rounded, l.t('save'),
-                const Color(0xFFFF7043), () {
-              if (pwd.isNotEmpty) showEntryEditor(context, password: pwd);
+            _Btn(Icons.autorenew_rounded, l.t('generate'), const Color(0xFF4CAF50),
+                () {
+              setState(() => pwd = _gen());
+              s.addHistory(pwd);
+            }),
+            const SizedBox(width: 8),
+            _Btn(Icons.copy_rounded, l.t('copy'), const Color(0xFF2196F3), () {
+              if (pwd.isEmpty) return;
+              s.addHistory(pwd);
+              s.copy(context, pwd);
+            }),
+            const SizedBox(width: 8),
+            _Btn(Icons.bookmark_add_rounded, l.t('save'), const Color(0xFFFF7043),
+                () {
+              if (pwd.isEmpty) return;
+              s.addHistory(pwd);
+              showEntryEditor(context, password: pwd);
             }),
           ]),
         ),
-      ],
+      ]),
     );
   }
 }
@@ -232,16 +266,17 @@ class _Btn extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: color,
           foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
         onPressed: onTap,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon),
-          const SizedBox(height: 4),
+          Icon(icon, size: 22),
+          const SizedBox(height: 2),
           FittedBox(
               child: Text(label.toUpperCase(),
-                  style: const TextStyle(fontWeight: FontWeight.w700))),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w700, fontSize: 12))),
         ]),
       ),
     );

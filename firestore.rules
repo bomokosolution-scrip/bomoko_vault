@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Configuration lue par toutes les applications, modifiée seulement par un admin connecté.
+    match /config/current {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Licences : l'ID du document est le hash de la clé (jamais la clé en clair).
+    // - get (par ID exact) : autorisé à tous → une app peut vérifier SA clé.
+    // - list (lister toute la collection) : interdit → impossible de récupérer toutes les clés.
+    // - create/suppression : admin uniquement.
+    // - update : une app peut seulement attacher SON deviceId la première fois (jamais le changer après).
+    match /licenses/{keyHash} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deviceId', 'lastSeen']) &&
+         (resource.data.deviceId == '' || resource.data.deviceId == request.resource.data.deviceId));
+    }
+
+    // admins/{uid} : bootstrap manuel (console Firebase) pour le tout premier admin seulement.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}
