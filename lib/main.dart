@@ -1,38 +1,15 @@
-import 'dart:async';
-
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'firebase_options.dart';
 import 'state.dart';
 import 'ui/backdrop.dart';
-import 'ui/gate.dart';
+import 'ui/shell.dart';
 import 'ui/splash.dart';
-
-/// Si quelque chose casse avant ou après le premier écran, le message
-/// apparaît ici au lieu de fermer l'application sans explication.
-final ValueNotifier<String?> lastError = ValueNotifier(null);
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-
-  FlutterError.onError = (details) {
-    FlutterError.presentError(details);
-    lastError.value = '${details.exceptionAsString()}\n\n${details.stack}';
-  };
-
-  runZonedGuarded(() async {
-    try {
-      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-    } catch (e, st) {
-      lastError.value = 'Firebase init: $e\n\n$st';
-    }
-    runApp(const BomokoApp());
-  }, (error, stack) {
-    lastError.value = '$error\n\n$stack';
-  });
+  runApp(const BomokoApp());
 }
 
 class BomokoApp extends StatefulWidget {
@@ -43,81 +20,11 @@ class BomokoApp extends StatefulWidget {
 }
 
 class _BomokoAppState extends State<BomokoApp> {
-  AppState? _state;
-  String? _ctorError;
-
-  @override
-  void initState() {
-    super.initState();
-    try {
-      _state = AppState();
-    } catch (e, st) {
-      _ctorError = '$e\n\n$st';
-    }
-  }
+  final _state = AppState();
 
   @override
   Widget build(BuildContext context) {
-    if (_ctorError != null) return _ErrorApp(_ctorError!);
-    return ValueListenableBuilder<String?>(
-      valueListenable: lastError,
-      builder: (context, err, child) {
-        if (err != null) return _ErrorApp(err);
-        return child!;
-      },
-      child: AppScope(state: _state!, child: const _AppView()),
-    );
-  }
-}
-
-class _ErrorApp extends StatelessWidget {
-  final String message;
-  const _ErrorApp(this.message);
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark(),
-      home: Scaffold(
-        backgroundColor: const Color(0xFF1A0000),
-        appBar: AppBar(
-            backgroundColor: Colors.red.shade900,
-            title: const Text('Erreur — envoyez cet écran à Bomoko Solution')),
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  child: SelectableText(message,
-                      style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    icon: const Icon(Icons.copy_rounded),
-                    label: const Text('Copier'),
-                    onPressed: () =>
-                        Clipboard.setData(ClipboardData(text: message)),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('Continuer quand même'),
-                    onPressed: () => lastError.value = null,
-                  ),
-                ),
-              ]),
-            ]),
-          ),
-        ),
-      ),
-    );
+    return AppScope(state: _state, child: const _AppView());
   }
 }
 
@@ -162,16 +69,7 @@ class _AppViewState extends State<_AppView> {
   bool _started = false;
 
   Future<void> _boot(AppState s) async {
-    try {
-      await Future.wait([
-        s.load().then((_) => s.initOnline()),
-        Future.delayed(const Duration(milliseconds: 2400)),
-      ]);
-      s.refresh();
-    } catch (e, st) {
-      lastError.value = 'Boot: $e\n\n$st';
-      return;
-    }
+    await Future.wait([s.load(), Future.delayed(const Duration(milliseconds: 2400))]);
     if (mounted) setState(() => _ready = true);
   }
 
@@ -192,7 +90,7 @@ class _AppViewState extends State<_AppView> {
       home: AnimatedSwitcher(
         duration: const Duration(milliseconds: 700),
         child: _ready
-            ? const Gate(key: ValueKey('gate'))
+            ? const Shell(key: ValueKey('shell'))
             : const Splash(key: ValueKey('splash')),
       ),
     );

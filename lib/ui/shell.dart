@@ -7,7 +7,6 @@ import 'common.dart';
 import 'generator.dart';
 import 'settings.dart';
 import 'history.dart';
-import 'tools.dart';
 import 'vault.dart';
 
 class Shell extends StatefulWidget {
@@ -38,7 +37,7 @@ class _ShellState extends State<Shell> {
     final s = AppScope.of(context);
     final l = s.l;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final titles = [l.t('tab_gen'), l.t('tab_vault'), l.t('tab_tools'), l.t('tab_hist'), l.t('tab_settings')];
+    final titles = [l.t('tab_gen'), l.t('tab_vault'), l.t('tab_hist'), l.t('tab_settings')];
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -73,7 +72,7 @@ class _ShellState extends State<Shell> {
       body: PageView(
         controller: _pc,
         onPageChanged: (i) => setState(() => _idx = i),
-        children: const [GeneratorPage(), VaultPage(), ToolsPage(), HistoryPage(), SettingsPage()],
+        children: const [GeneratorPage(), VaultPage(), HistoryPage(), SettingsPage()],
       ),
       floatingActionButton: const _PulseFab(),
       bottomNavigationBar: NavigationBar(
@@ -84,8 +83,6 @@ class _ShellState extends State<Shell> {
               icon: const Icon(Icons.password_rounded), label: l.t('tab_gen')),
           NavigationDestination(
               icon: const Icon(Icons.shield_rounded), label: l.t('tab_vault')),
-          NavigationDestination(
-              icon: const Icon(Icons.construction_rounded), label: l.t('tab_tools')),
           NavigationDestination(
               icon: const Icon(Icons.history_rounded), label: l.t('tab_hist')),
           NavigationDestination(
@@ -139,9 +136,8 @@ class _AppDrawer extends StatelessWidget {
         const SizedBox(height: 8),
         item(Icons.password_rounded, l.t('tab_gen'), 0),
         item(Icons.shield_rounded, l.t('tab_vault'), 1),
-        item(Icons.construction_rounded, l.t('tab_tools'), 2),
-        item(Icons.history_rounded, l.t('tab_hist'), 3),
-        item(Icons.settings_rounded, l.t('tab_settings'), 4),
+        item(Icons.history_rounded, l.t('tab_hist'), 2),
+        item(Icons.settings_rounded, l.t('tab_settings'), 3),
         const Divider(),
         ListTile(
           leading: const Icon(Icons.chat_rounded, color: Color(0xFF25D366)),

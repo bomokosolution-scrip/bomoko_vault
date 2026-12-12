@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../state.dart';
-import 'admin.dart';
 
 const kWhatsApp = '243891989036';
 
@@ -57,9 +56,7 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onLongPress: () => openAdmin(context),
-      child: Container(
+    return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
@@ -76,14 +73,14 @@ class AppLogo extends StatelessWidget {
         ],
       ),
       child: Icon(Icons.lock_rounded, color: Colors.white, size: size * .5),
-    ));
+    );
   }
 }
 
-Future<void> openWhatsApp(BuildContext context, {String? text}) async {
+Future<void> openWhatsApp(BuildContext context) async {
   final s = AppScope.of(context);
   final uri = Uri.parse(
-      'https://wa.me/$kWhatsApp?text=${Uri.encodeComponent(text ?? s.l.t('wa_msg'))}');
+      'https://wa.me/$kWhatsApp?text=${Uri.encodeComponent(s.l.t('wa_msg'))}');
   var ok = false;
   try {
     ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
